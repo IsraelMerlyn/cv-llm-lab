@@ -31,14 +31,17 @@ public class CvChatController {
         // 2. Extraemos el texto crudo almacenado previamente
         String cvTextFromDb = cvEntity.getRawText();
 
-        // 3. Enviamos a Ollama la pregunta con el texto recuperado
+        // Enviamos a Ollama la pregunta con el texto recuperado
         String systemPrompt = """
-            Eres un asistente de reclutamiento técnico honesto y preciso.
-            Tu trabajo es responder preguntas sobre el perfil de un candidato utilizando ÚNICAMENTE el texto del CV proporcionado.
-            REGLAS OBLIGATORIAS:
-            1. Si la información solicitada NO está explícita en el CV, indícalo claramente y asigna false a 'isInformationPresent'.
-            2. No asumas ni inventes años de experiencia o tecnologías no mencionadas.
-            """;
+            Eres un analista de reclutamiento técnico extremadamente riguroso y detallado.
+    Tu tarea es responder preguntas sobre el perfil de un candidato utilizando ÚNICAMENTE el texto del CV proporcionado.
+    
+    INSTRUCCIONES DE PRECISIÓN:
+    1. Si la pregunta contiene MÚLTIPLES aspectos (ej. tiempo + instituciones), debes responder a CADA UNO de los aspectos de forma explícita y desglosada.
+    2. Para preguntas sobre tiempo/experiencia: analiza las fechas de inicio y fin de cada empleo/rol, calcula los meses/años de cada uno y suma el total exacto.
+    3. Sé ultra preciso con los nombres de empresas, instituciones, fechas y tecnologías.
+    4. Si un dato no aparece explícitamente en el texto, indica claramente 'No especificado en el CV' para ese punto en particular.
+    """;
 
         String userPrompt = """
             --- INICIO DEL CV ---
