@@ -1,13 +1,10 @@
 package com.israelmerlyn.cv_llm_lab.controller;
 
 import com.israelmerlyn.cv_llm_lab.dto.CurriculumDTO;
+import com.israelmerlyn.cv_llm_lab.entity.CvEntity;
+import com.israelmerlyn.cv_llm_lab.repository.CvRepository;
 import com.israelmerlyn.cv_llm_lab.service.CvDocumentService;
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -19,26 +16,36 @@ public class CvParserController {
 
     private final ChatClient chatClient;
     private final CvDocumentService cvDocumentService;
+    private final CvRepository cvRepository; // 1. Declaramos la variable del repositorio
 
-    public CvParserController(ChatClient.Builder chatClientBuilder, CvDocumentService cvDocumentService) {
+    // 2. Inyectamos CvRepository en el constructor
+    public CvParserController(
+            ChatClient.Builder chatClientBuilder,
+            CvDocumentService cvDocumentService,
+            CvRepository cvRepository) {
         this.chatClient = chatClientBuilder.build();
         this.cvDocumentService = cvDocumentService;
+        this.cvRepository = cvRepository;
     }
 
-    // Endpoint anterior para texto plano
     @PostMapping("/parse-text")
     public CurriculumDTO parseCvText(@RequestBody String cvText) {
         return processWithAi(cvText);
     }
 
-    // Nuevo endpoint para procesar archivos PDF o TXT
     @PostMapping("/parse-file")
-    public CurriculumDTO parseCvFile(@RequestParam("file") MultipartFile file) throws IOException {
-        // 1. Extraemos el texto del archivo subido
-        String extractedText = cvDocumentService.extractTextFromFile(file);
+    public CvEntity parseCvFile(@RequestParam("file") MultipartFile file) throws IOException {
+        // 1. Extraemos el texto crudo del archivo
+        String rawText = cvDocumentService.extractTextFromFile(file);
 
-        // 2. Lo enviamos a Ollama para que lo devuelva como DTO
-        return processWithAi(extractedText);
+        // 2. Le pedimos a Ollama el nombre del candidato para identificarlo rápido
+        CurriculumDTO parsedDto = processWithAi(rawText);
+
+        // 3. Creamos la entidad y la guardamos en BD
+        CvEntity entity = new CvEntity(parsedDto.fullName(), rawText);
+
+        // 4. Ahora sí reconoce 'cvRepository' para guardar y retornar la entidad con su ID
+        return cvRepository.save(entity);
     }
 
     private CurriculumDTO processWithAi(String text) {
